@@ -1,0 +1,4 @@
+import {redirect} from "next/navigation";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import ContentManager from "@/components/content-manager";
+export default async function ContentPage(){const s=await createSupabaseServerClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");const {data:role}=await s.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(role?.role!=="admin")redirect("/");return <main className="site-bg min-h-screen p-5 md:p-10"><div className="container max-w-5xl"><a href="/admin" className="text-blue-300">← Admin dashboard</a><h1 className="mt-6 text-3xl font-black">Website content manager</h1><p className="mt-2 text-slate-400">Edit your public store catalogue and community sections without editing source code.</p><ContentManager/></div></main>}
