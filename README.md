@@ -7,7 +7,7 @@ Premium Minecraft network storefront and management system built with Next.js 15
 2. Copy `.env.example` to `.env.local`.
 3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server host/port.
 4. Run `npm install`, then `npm run dev`.
-5. Apply Supabase migrations in order: `0001_initial.sql` through `0005_default_site_content.sql`.
+5. Apply Supabase migrations in order: `0001_initial.sql` through `0007_suspicious_review_guard.sql`.
 6. Enable Google and Discord providers in Supabase Auth; add `https://YOUR_DOMAIN/auth/callback` as the callback URL.
 7. Deploy to Vercel and add the same environment variables there.
 
