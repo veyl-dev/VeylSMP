@@ -4,24 +4,46 @@ Premium Minecraft network storefront and management system built with Next.js 15
 
 ## Local setup
 1. Use Node.js 20.9+.
-2. Copy `.env.example` to `.env.local` and fill in Supabase URL and anon/publishable key.
-3. Run `npm install`, then `npm run dev`.
-4. Apply `supabase/migrations/0001_initial.sql` in Supabase SQL Editor.
-5. Enable Google and Discord providers in Supabase Auth; add `https://YOUR_DOMAIN/auth/callback` as the callback URL.
-6. Deploy to Vercel and add the environment variables from `.env.example`.
+2. Copy `.env.example` to `.env.local`.
+3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server host/port.
+4. Run `npm install`, then `npm run dev`.
+5. Apply Supabase migrations in order: `0001_initial.sql` through `0005_default_site_content.sql`.
+6. Enable Google and Discord providers in Supabase Auth; add `https://YOUR_DOMAIN/auth/callback` as the callback URL.
+7. Deploy to Vercel and add the same environment variables there.
 
 ## First administrator
-After creating your own account, run the commented bootstrap SQL at the bottom of the migration with your exact account email. Never expose the service-role key or grant admin based on user-editable metadata.
+Create your own account, then run the commented bootstrap SQL at the bottom of `0001_initial.sql` with your exact account email. Never expose the service-role key or grant admin based on user-editable metadata.
 
-## Important deployment configuration
-- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`: public Supabase client.
+## Environment variables
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: public Supabase client.
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only secret, never prefix with NEXT_PUBLIC.
-- `MINECRAFT_SERVER_HOST` and `MINECRAFT_SERVER_PORT`: live status source.
-- Google/Discord OAuth credentials are configured in Supabase Auth, not committed to this repository.
-- Payment account details should be set privately in the admin-managed `payment_methods` table.
-- Rank fulfillment requires a separately secured Minecraft command relay. Do not expose relay credentials in browser code.
+- `MINECRAFT_SERVER_HOST`, `MINECRAFT_SERVER_PORT`: fallback server address; the editable `server` site setting takes precedence.
+- `NEXT_PUBLIC_DISCORD_URL`: public Discord invite.
+- `RANK_DELIVERY_WEBHOOK_URL`, `RANK_DELIVERY_WEBHOOK_SECRET`: server-only authenticated Minecraft command relay.
 
-## Current implementation
-Implemented: premium responsive storefront, database-backed rank catalogue with safe fallback display, basket, product detail modal, live server-status endpoint, Supabase OAuth callback/login, customer account/payment history shell, admin role gate and overview, initial PostgreSQL schema with RLS.
+## Admin features
+Visit `/admin` after your account has been promoted to admin. Use `/admin/content` to manage ranks, game modes, announcements, GCash/Maya account details, and public/server site settings. The CMS supports image uploads to the public `site-assets` bucket. Receipt uploads are stored separately in the private `payment-receipts` bucket.
 
-Not yet production-complete: checkout submission/receipt upload, payment review actions and transactional approval, private receipt bucket policies, editable CMS forms, user management, notifications, and authenticated idempotent Minecraft rank-delivery relay. Do not accept real payments until these are implemented and tested end-to-end.
+## Payment and rank fulfillment
+Customers sign in, choose an active rank, select an enabled GCash/Maya method, submit their Minecraft username, transaction reference, and receipt. The server re-reads the rank price, validates file type/size, checks duplicate references and receipt hashes, and stores the receipt privately. Admins review signed receipt links and approve/reject through the database RPC. Only approval creates a purchase and queued rank-delivery record.
+
+The authenticated `POST /api/internal/deliveries/process` endpoint processes queued deliveries. Configure a trusted command relay that accepts the configured bearer secret and honors the purchase ID as an idempotency key. If no relay URL is configured, the delivery is marked `manual` for staff fulfillment. Do not expose relay credentials to the browser.
+
+## Implemented in this repository
+- Responsive blue/black storefront, dynamic database-backed rank cards, basket and product detail modal.
+- CMS-driven hero copy/image, server address, game modes, announcements, payment methods and uploaded public assets.
+- Live Java server status endpoint with honest unavailable/offline states.
+- Google and Discord OAuth login structure, customer account and payment history.
+- Admin-only dashboard, content editor, payment review queue, audit logs and protected APIs.
+- PostgreSQL schema, role checks, RLS, private receipt storage, duplicate reference/hash checks and atomic payment approval.
+- Rank delivery queue and authenticated server-side relay processor.
+
+## Still required before accepting real payments
+- Add your own Supabase project credentials and configure OAuth providers.
+- Configure your actual GCash and Maya details in `/admin/content`; enable only the methods you accept.
+- Test the complete OAuth, payment, receipt review, rejection, approval and delivery flows in a staging environment.
+- Configure and test a Minecraft command relay; ensure it validates usernames and is idempotent.
+- Add production rate limiting/abuse monitoring, user suspension tooling, notification inbox, retry/recovery operations and full end-to-end automated tests.
+- Review Supabase Storage policies and database migrations in your own project before launch.
+
+The repository is a working foundation, not a claim that production secrets, payment accounts, or Minecraft delivery infrastructure have already been configured.
