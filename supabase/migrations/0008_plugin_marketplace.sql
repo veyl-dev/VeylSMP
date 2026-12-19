@@ -55,7 +55,7 @@ begin
  if o.status in ('approved','rejected') then raise exception 'order already finalized'; end if;
  update public.plugin_orders set status=p_decision,review_note=p_note,reviewed_by=auth.uid(),reviewed_at=now() where id=p_order_id returning * into o;
  insert into public.notifications(user_id,title,body) values(o.user_id,case when p_decision='approved' then 'Plugin purchase approved' when p_decision='rejected' then 'Plugin purchase rejected' else 'Plugin purchase under review' end,case when p_decision='approved' then 'Your plugin is now available in My Account → Plugin Downloads.' else coalesce(p_note,'Your plugin purchase status is: '||p_decision||'.') end);
- insert into public.admin_activity_logs(admin_id,action,target_type,target_id,details) values(auth.uid(),'plugin_order_'||p_decision,'plugin_order',o.id::text,jsonb_build_object('note',p_note,'amount',o.amount,'method',o.method));
+ insert into public.admin_activity_logs(admin_user_id,action,target_type,target_id,details) values(auth.uid(),'plugin_order_'||p_decision,'plugin_order',o.id::text,jsonb_build_object('note',p_note,'amount',o.amount,'method',o.method));
  return jsonb_build_object('id',o.id,'status',o.status);
 end; $$;
 revoke all on function public.admin_review_plugin_order(uuid,text,text) from public,anon;
