@@ -34,21 +34,21 @@ create index if not exists plugin_orders_user_idx on public.plugin_orders(user_i
 create unique index if not exists plugin_orders_receipt_hash_unique on public.plugin_orders(receipt_sha256);
 alter table public.plugins enable row level security;
 alter table public.plugin_orders enable row level security;
-create policy "public read active plugins" on public.plugins for select to anon,authenticated using(active=true or public.is_admin());
-create policy "admin manage plugins" on public.plugins for all to authenticated using(public.is_admin()) with check(public.is_admin());
-create policy "plugin order owner read" on public.plugin_orders for select to authenticated using(user_id=auth.uid() or public.is_admin());
+create policy "public read active plugins" on public.plugins for select to anon,authenticated using(active=true or private.is_admin());
+create policy "admin manage plugins" on public.plugins for all to authenticated using(private.is_admin()) with check(private.is_admin());
+create policy "plugin order owner read" on public.plugin_orders for select to authenticated using(user_id=auth.uid() or private.is_admin());
 create policy "plugin order owner insert" on public.plugin_orders for insert to authenticated with check(user_id=auth.uid() and status='pending' and reviewed_by is null and reviewed_at is null);
-create policy "admin update plugin orders" on public.plugin_orders for update to authenticated using(public.is_admin()) with check(public.is_admin());
+create policy "admin update plugin orders" on public.plugin_orders for update to authenticated using(private.is_admin()) with check(private.is_admin());
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('plugin-files','plugin-files',false,52428800,array['application/java-archive','application/zip','application/octet-stream'])
 on conflict(id) do update set public=false,file_size_limit=52428800,allowed_mime_types=array['application/java-archive','application/zip','application/octet-stream'];
-create policy "admin upload plugin files" on storage.objects for insert to authenticated with check(bucket_id='plugin-files' and public.is_admin());
-create policy "admin manage plugin files" on storage.objects for all to authenticated using(bucket_id='plugin-files' and public.is_admin()) with check(bucket_id='plugin-files' and public.is_admin());
+create policy "admin upload plugin files" on storage.objects for insert to authenticated with check(bucket_id='plugin-files' and private.is_admin());
+create policy "admin manage plugin files" on storage.objects for all to authenticated using(bucket_id='plugin-files' and private.is_admin()) with check(bucket_id='plugin-files' and private.is_admin());
 create or replace function public.admin_review_plugin_order(p_order_id uuid,p_decision text,p_note text default null)
-returns jsonb language plpgsql security definer set search_path=public as $$
+returns jsonb language plpgsql security definer set search_path='' as $
 declare o public.plugin_orders%rowtype;
 begin
- if not public.is_admin() then raise exception 'not authorized'; end if;
+ if not private.is_admin() then raise exception 'not authorized'; end if;
  if p_decision not in ('approved','rejected','under_review') then raise exception 'invalid decision'; end if;
  select * into o from public.plugin_orders where id=p_order_id for update;
  if not found then raise exception 'order not found'; end if;
